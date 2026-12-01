@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>ጦና ገበያ</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root{
+    --bg:#1e2a38; --card:#16202c; --input:#121a24; --border:#2c3a4a;
+    --text:#fff; --muted:#93a1b1; --green:#2ecc71; --blue:#2196f3;
+    --teal:#17a2b8; --orange:#e67e22; --purple:#8e44ad; --gray:#444; --red:#e74c3c;
+    --yellow:#f1c40f;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{font-family:-apple-system,Roboto,"Noto Sans Ethiopic","Segoe UI",sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:20px 16px 60px}
+  h1{font-size:32px;font-weight:800}
+  .sub{color:var(--muted);margin:6px 0 18px}
+  .info{border:1.5px solid #3a6ea5;background:#1c3550;border-radius:12px;padding:12px 14px;color:#c9dcef;font-size:14px;margin-bottom:16px}
+  .search{width:100%;background:var(--input);border:1px solid var(--border);color:var(--text);border-radius:12px;padding:14px;font-size:16px;margin-bottom:16px}
+  .adminbar{display:none;gap:10px;margin-bottom:16px}
+  .adminbar.on{display:flex}
+  .btn{border:none;border-radius:12px;padding:13px;font-size:16px;font-weight:700;color:#fff;cursor:pointer;width:100%;display:flex;align-items:center;justify-content:center;gap:6px}
+  .btn:active{opacity:.8}
+  .b-green{background:var(--green)} .b-blue{background:var(--blue)} .b-teal{background:var(--teal)}
+  .b-gray{background:var(--gray)} .b-orange{background:var(--orange)} .b-red{background:var(--red)} .b-purple{background:var(--purple)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .card{background:var(--card);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+  .card img{width:100%;aspect-ratio:1/1;object-fit:cover;background:#0d141c;display:block}
+  .cb{padding:12px;display:flex;flex-direction:column;gap:4px;flex:1}
+  .cb h3{font-size:17px;line-height:1.25;word-break:break-word}
+  .loc{color:var(--yellow);font-size:14px}
+  .price{color:var(--green);font-size:20px;font-weight:800;margin:4px 0 8px}
+  .cb .btn{padding:10px;font-size:14px;margin-top:6px}
+  .row{display:flex;gap:6px}
+  .empty{color:var(--muted);text-align:center;padding:40px 10px;grid-column:1/-1}
+  .footer{text-align:center;margin-top:30px}
+  .footer a{color:var(--muted);font-size:13px;text-decoration:none}
+  /* sheet */
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);display:none;align-items:flex-end;justify-content:center;z-index:50}
+  .overlay.on{display:flex}
+  .sheet{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow-y:auto;border-radius:22px 22px 0 0;padding:22px 18px 30px}
+  .sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .sh h2{font-size:24px}
+  .x{background:none;border:none;color:var(--muted);font-size:30px;cursor:pointer}
+  label{display:block;color:var(--muted);margin:14px 0 6px;font-size:15px}
+  label .req{color:var(--yellow)}
+  input,textarea{width:100%;background:var(--input);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:13px;font-size:16px;font-family:inherit}
+  textarea{min-height:90px;resize:vertical}
+  .file{border:1.5px dashed var(--border);border-radius:10px;padding:12px;display:flex;align-items:center;gap:10px}
+  .file input{padding:0;border:none;background:none;font-size:14px}
+  .file img{width:48px;height:48px;object-fit:cover;border-radius:8px;display:none}
+  .hint{color:var(--muted);font-size:13px;margin-top:10px}
+  .err{color:var(--red);font-size:14px;margin-top:10px;min-height:18px}
+  .gallery{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin-bottom:12px}
+  .gallery img{width:100%;flex:0 0 100%;aspect-ratio:1/1;object-fit:cover;border-radius:14px;scroll-snap-align:start}
+  .desc{white-space:pre-wrap;color:#d5dde6;line-height:1.5;margin:10px 0 16px}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#000c;padding:10px 18px;border-radius:20px;font-size:14px;display:none;z-index:99}
+</style>
+</head>
+<body>
+
+<h1>ጦና ገበያ</h1>
+<p class="sub">ይግዙ እና ይሽጡ — የታመነ ገበያ · 📍 Sodo</p>
+
+<div class="info">💡 የሚፈልጉትን ዕቃ ካገኙ <b>“ሻጩን ያግኙ”</b> የሚለውን ቁልፍ በመጫን በቴሌግራም በቀጥታ ያነጋግሩ።</div>
+
+<div class="adminbar" id="adminbar">
+  <button class="btn b-green" onclick="openForm()">➕ ዕቃ ጨምር</button>
+  <button class="btn b-gray" onclick="logout()" style="width:auto;padding:13px 18px">ውጣ</button>
+</div>
+
+<input class="search" id="search" placeholder="🔍 ዕቃ ይፈልጉ..." oninput="render()">
+
+<div class="grid" id="grid"><div class="empty">በመጫን ላይ...</div></div>
+
+<div class="footer"><a href="#" onclick="adminEntry();return false">⚙️ Admin</a></div>
+
+<!-- Details -->
+<div class="overlay" id="detailsOv" onclick="if(event.target===this)close_('detailsOv')">
+  <div class="sheet" id="detailsBody"></div>
+</div>
+
+<!-- Login -->
+<div class="overlay" id="loginOv" onclick="if(event.target===this)close_('loginOv')">
+  <div class="sheet">
+    <div class="sh"><h2>Admin Login</h2><button class="x" onclick="close_('loginOv')">×</button></div>
+    <label>Password</label>
+    <input type="password" id="pw" onkeydown="if(event.key==='Enter')login()">
+    <div class="err" id="loginErr"></div>
+    <button class="btn b-blue" onclick="login()">ግባ</button>
+  </div>
+</div>
+
+<!-- Add / Edit form -->
+<div class="overlay" id="formOv">
+  <div class="sheet">
+    <div class="sh"><h2 id="formTitle">ዕቃ ይለጥፉ</h2><button class="x" onclick="close_('formOv')">×</button></div>
+    <label>የዕቃው ስም <span class="req">*</span></label>
+    <input id="f_name" placeholder="ለምሳሌ፡ Samsung Galaxy A12">
+    <label>ዋጋ (ETB) <span class="req">*</span></label>
+    <input id="f_price" type="number" inputmode="numeric" placeholder="ለምሳሌ፡ 8000">
+    <label>መግለጫ</label>
+    <textarea id="f_desc" placeholder="የዕቃውን ሁኔታ፣ ባህሪያት ወዘተ ይግለጹ"></textarea>
+    <label>የቴሌግራም Username <span class="req">*</span></label>
+    <input id="f_tg" placeholder="@username" autocapitalize="off" autocorrect="off">
+    <label>የሽፋን ፎቶ <span class="req">*</span></label>
+    <div class="file"><img id="pv0"><input type="file" accept="image/*" id="img0" onchange="pick(0)"></div>
+    <label>ተጨማሪ ፎቶ 1 (አማራጭ)</label>
+    <div class="file"><img id="pv1"><input type="file" accept="image/*" id="img1" onchange="pick(1)"></div>
+    <label>ተጨማሪ ፎቶ 2 (አማራጭ)</label>
+    <div class="file"><img id="pv2"><input type="file" accept="image/*" id="img2" onchange="pick(2)"></div>
+    <p class="hint">💡 እስከ 3 ፎቶ። የተለያዩ አቅጣጫዎች ገዢዎች እንዲተማመኑ ይረዳሉ።</p>
+    <div class="err" id="formErr"></div>
+    <button class="btn b-green" id="saveBtn" onclick="save()">ዕቃውን ለጥፍ</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const tg = window.Telegram?.WebApp;
+if (tg) { tg.ready(); tg.expand(); try{ tg.setHeaderColor('#1e2a38'); tg.setBackgroundColor('#1e2a38'); }catch(e){} }
+
+let products = [];
+let token = null;
+let editing = null;     // product being edited
+let images = [null, null, null]; // data URLs or existing /uploads/ URLs
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => Number(n).toLocaleString('en-US') + ' ETB';
+function toast(m){ const t=$('toast'); t.textContent=m; t.style.display='block'; setTimeout(()=>t.style.display='none',2200); }
+function open_(id){ $(id).classList.add('on'); }
+function close_(id){ $(id).classList.remove('on'); }
+
+async function api(path, opts={}) {
+  const headers = { 'Content-Type':'application/json' };
+  if (token) headers.Authorization = 'Bearer ' + token;
+  const r = await fetch(path, { ...opts, headers });
+  const data = await r.json().catch(()=>({}));
+  if (r.status === 401 && token) { token = null; $('adminbar').classList.remove('on'); render(); }
+  if (!r.ok) throw new Error(data.error || 'Error');
+  return data;
+}
+
+async function load() {
+  try { products = await api('/api/products'); }
+  catch(e) { products = []; }
+  render();
+}
+
+function render() {
+  const q = $('search').value.trim().toLowerCase();
+  const list = products.filter(p => !q || p.name.toLowerCase().includes(q) || (p.description||'').toLowerCase().includes(q));
+  if (!list.length) { $('grid').innerHTML = `<div class="empty">${q ? 'ምንም ዕቃ አልተገኘም' : 'እስካሁን ምንም ዕቃ አልተለጠፈም'}</div>`; return; }
+  $('grid').innerHTML = list.map(p => `
+    <div class="card">
+      <img src="${esc(p.images[0])}" loading="lazy" onclick="details('${p.id}')">
+      <div class="cb">
+        <h3>${esc(p.name)}</h3>
+        <span class="loc">📍 ${esc(p.city || 'Sodo')}</span>
+        <span class="price">${fmt(p.price)}</span>
+        <div style="margin-top:auto">
+          <button class="btn b-gray" onclick="details('${p.id}')">👁️ ዝርዝር</button>
+          <button class="btn b-teal" onclick="share('${p.id}')">🔗 አጋራ</button>
+          <button class="btn b-blue" onclick="contact('${p.id}')">💬 ሻጩን ያግኙ</button>
+          ${token ? `<div class="row">
+            <button class="btn b-orange" onclick="openForm('${p.id}')">✏️</button>
+            <button class="btn b-red" onclick="del('${p.id}')">🗑️</button></div>` : ''}
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function details(id) {
+  const p = products.find(x => x.id === id); if (!p) return;
+  $('detailsBody').innerHTML = `
+    <div class="sh"><h2>${esc(p.name)}</h2><button class="x" onclick="close_('detailsOv')">×</button></div>
+    <div class="gallery">${p.images.map(i=>`<img src="${esc(i)}">`).join('')}</div>
+    ${p.images.length>1?'<p class="hint" style="margin:-4px 0 8px">← ተጨማሪ ፎቶዎችን ለማየት ያንሸራትቱ</p>':''}
+    <span class="loc">📍 ${esc(p.city||'Sodo')}</span>
+    <div class="price">${fmt(p.price)}</div>
+    <div class="desc">${esc(p.description || 'መግለጫ የለም')}</div>
+    <p class="hint" style="margin-bottom:12px">ሻጭ፡ @${esc(p.telegram)}</p>
+    <button class="btn b-blue" onclick="contact('${p.id}')">💬 ሻጩን በቴሌግራም ያግኙ</button>`;
+  open_('detailsOv');
+}
+
+function contact(id) {
+  const p = products.find(x => x.id === id); if (!p) return;
+  const link = 'https://t.me/' + encodeURIComponent(p.telegram);
+  if (tg?.openTelegramLink) tg.openTelegramLink(link); else window.open(link, '_blank');
+}
+
+function share(id) {
+  const p = products.find(x => x.id === id); if (!p) return;
+  const text = `${p.name} — ${fmt(p.price)}\n📍 Sodo · ጦና ገበያ\nሻጭ፡ @${p.telegram}`;
+  const url = 'https://t.me/share/url?url=' + encodeURIComponent(location.origin) + '&text=' + encodeURIComponent(text);
+  if (tg?.openTelegramLink) tg.openTelegramLink(url);
+  else if (navigator.share) navigator.share({ title:p.name, text, url:location.origin }).catch(()=>{});
+  else { navigator.clipboard?.writeText(text + '\n' + location.origin); toast('ተቀድቷል ✓'); }
+}
+
+/* ---------- admin ---------- */
+function adminEntry(){ if (token) return toast('አስቀድመው ገብተዋል'); $('loginErr').textContent=''; $('pw').value=''; open_('loginOv'); setTimeout(()=>$('pw').focus(),100); }
+async function login() {
+  try {
+    const r = await api('/api/login', { method:'POST', body: JSON.stringify({ password: $('pw').value }) });
+    token = r.token; close_('loginOv'); $('adminbar').classList.add('on'); render(); toast('እንኳን ደህና መጡ, Admin');
+  } catch(e) { $('loginErr').textContent = 'የተሳሳተ password'; }
+}
+function logout(){ token=null; $('adminbar').classList.remove('on'); render(); }
+
+function openForm(id) {
+  editing = id ? products.find(x => x.id === id) : null;
+  $('formTitle').textContent = editing ? 'ዕቃ አስተካክል' : 'ዕቃ ይለጥፉ';
+  $('saveBtn').textContent = editing ? 'ለውጡን አስቀምጥ' : 'ዕቃውን ለጥፍ';
+  $('f_name').value = editing?.name || '';
+  $('f_price').value = editing?.price ?? '';
+  $('f_desc').value = editing?.description || '';
+  $('f_tg').value = editing ? '@' + editing.telegram : '';
+  images = [0,1,2].map(i => editing?.images[i] || null);
+  [0,1,2].forEach(i => { $('img'+i).value=''; const pv=$('pv'+i); if(images[i]){pv.src=images[i];pv.style.display='block';} else pv.style.display='none'; });
+  $('formErr').textContent = '';
+  open_('formOv');
+}
+
+// compress image in the browser before upload
+function pick(i) {
+  const f = $('img'+i).files[0]; if (!f) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      const max = 1200, s = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      images[i] = c.toDataURL('image/jpeg', 0.82);
+      $('pv'+i).src = images[i]; $('pv'+i).style.display = 'block';
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(f);
+}
+
+async function save() {
+  const body = {
+    name: $('f_name').value, price: $('f_price').value,
+    description: $('f_desc').value, telegram: $('f_tg').value,
+    images: images.filter(Boolean)
+  };
+  if (!body.name.trim()) return $('formErr').textContent = 'የዕቃውን ስም ያስገቡ';
+  if (body.price === '') return $('formErr').textContent = 'ዋጋ ያስገቡ';
+  if (!body.telegram.trim()) return $('formErr').textContent = 'የቴሌግራም username ያስገቡ';
+  if (!images[0]) return $('formErr').textContent = 'የሽፋን ፎቶ ያስፈልጋል';
+  $('saveBtn').disabled = true; $('saveBtn').textContent = 'በማስቀመጥ ላይ...';
+  try {
+    if (editing) await api('/api/products/' + editing.id, { method:'PUT', body: JSON.stringify(body) });
+    else await api('/api/products', { method:'POST', body: JSON.stringify(body) });
+    close_('formOv'); toast('✓ ተቀምጧል'); load();
+  } catch(e) { $('formErr').textContent = e.message; }
+  $('saveBtn').disabled = false; $('saveBtn').textContent = editing ? 'ለውጡን አስቀምጥ' : 'ዕቃውን ለጥፍ';
+}
+
+async function del(id) {
+  const p = products.find(x => x.id === id);
+  const ok = tg?.showConfirm
+    ? await new Promise(r => tg.showConfirm(`"${p.name}" ይሰረዝ?`, r))
+    : confirm(`"${p.name}" ይሰረዝ?`);
+  if (!ok) return;
+  try { await api('/api/products/' + id, { method:'DELETE' }); toast('ተሰርዟል'); load(); }
+  catch(e) { toast(e.message); }
+}
+
+load();
+</script>
+</body>
+</html>
